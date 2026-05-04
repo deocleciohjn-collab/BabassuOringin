@@ -1,0 +1,125 @@
+import React, { useState } from "react";
+
+export default function BabassuSite() { const [cart, setCart] = useState([]);
+
+const products = [ { name: "Babassu Oil 100ml", price: 19.9 }, { name: "Babassu Oil 250ml", price: 39.9 }, { name: "Babassu Soap", price: 9.9 }, ];
+
+const addToCart = (product) => { setCart([...cart, product]); };
+
+const total = cart.reduce((sum, item) => sum + item.price, 0);
+
+// 🔗 BACKEND ENDPOINT (você vai criar no próximo passo) const handleCheckout = async () => { try { const response = await fetch("http://localhost:5000/create-checkout-session", { method: "POST", headers: { "Content-Type": "application/json", }, body: JSON.stringify({ cart }), });
+
+const data = await response.json();
+
+  // Redireciona para Stripe Checkout
+  window.location.href = data.url;
+} catch (error) {
+  console.error("Erro no pagamento:", error);
+}
+
+};
+
+return ( <div className="font-sans">
+
+{/* HEADER */}
+  <header className="bg-green-900 text-white p-4 flex justify-between">
+    <h1 className="text-xl font-bold">Babassu Origin</h1>
+  </header>
+
+  {/* HERO */}
+  <section className="bg-green-100 text-center p-16">
+    <h2 className="text-4xl font-bold mb-4">
+      Óleo de Babaçu Puro do Brasil
+    </h2>
+    <p>Do Maranhão para o Mundo</p>
+  </section>
+
+  {/* PRODUCTS */}
+  <section className="p-12">
+    <h2 className="text-3xl text-center mb-10">Produtos</h2>
+
+    <div className="grid md:grid-cols-3 gap-8">
+      {products.map((p, index) => (
+        <div key={index} className="border p-6 rounded text-center">
+          <h3 className="text-xl">{p.name}</h3>
+          <p className="my-4">R$ {(p.price * 5).toFixed(2)}</p>
+          <button
+            onClick={() => addToCart(p)}
+            className="bg-green-900 text-white px-4 py-2 rounded"
+          >
+            Adicionar
+          </button>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  {/* CART */}
+  <section className="bg-gray-100 p-8">
+    <h2 className="text-2xl mb-4">Carrinho</h2>
+
+    {cart.length === 0 ? (
+      <p>Vazio</p>
+    ) : (
+      <div>
+        {cart.map((item, i) => (
+          <p key={i}>{item.name}</p>
+        ))}
+
+        <p className="font-bold mt-4">
+          Total: R$ {(total * 5).toFixed(2)}
+        </p>
+
+        {/* BOTÃO STRIPE */}
+        <button
+          onClick={handleCheckout}
+          className="mt-4 bg-blue-600 text-white px-6 py-3 rounded"
+        >
+          Pagar com Cartão (Stripe)
+        </button>
+
+        {/* PIX SIMPLES */}
+        <a
+          href="https://link.mercadopago.com.br/seupix"
+          className="block mt-4 bg-green-600 text-white px-6 py-3 rounded text-center"
+        >
+          Pagar com Pix
+        </a>
+      </div>
+    )}
+  </section>
+
+  <footer className="bg-green-900 text-white text-center p-4">
+    © {new Date().getFullYear()} Babassu Origin
+  </footer>
+
+</div>
+
+); }
+
+/* ================= BACKEND NODE.JS (OBRIGATÓRIO) =================
+
+Crie um arquivo: server.js
+
+Instale: npm init -y npm install express stripe cors
+
+Código:
+
+const express = require("express"); const Stripe = require("stripe"); const cors = require("cors");
+
+const app = express(); app.use(cors()); app.use(express.json());
+
+const stripe = Stripe("SUA_CHAVE_SECRETA_STRIPE");
+
+app.post("/create-checkout-session", async (req, res) => { const { cart } = req.body;
+
+const line_items = cart.map(item => ({ price_data: { currency: "usd", product_data: { name: item.name, }, unit_amount: Math.round(item.price * 100), }, quantity: 1, }));
+
+const session = await stripe.checkout.sessions.create({ payment_method_types: ["card"], line_items, mode: "payment", success_url: "http://localhost:3000/success", cancel_url: "http://localhost:3000/cancel", });
+
+res.json({ url: session.url }); });
+
+app.listen(5000, () => console.log("Servidor rodando na porta 5000"));
+
+================================================================ */
